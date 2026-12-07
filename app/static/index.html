@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #0d5e58;
+      --primary-light: #f0fdfa;
+      --danger: #dc2626;
+      --badge-bg: #e0f2fe;
+      --badge-text: #0369a1;
+      --highlight: #fef08a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    header span { font-size: 0.85rem; color: #94a3b8; }
+    .container { max-width: 1600px; margin: 0 auto; padding: 22px 24px; }
+
+    /* Upload Zone */
+    .upload-box {
+      background: var(--surface);
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 18px;
+    }
+    .upload-box.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .upload-box p { margin: 6px 0; color: var(--muted); font-size: 0.92rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+      background: var(--surface);
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+    .toolbar input { flex: 1; min-width: 240px; }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #334155;
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td { background: #f8fafc; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .status-msg { margin: 8px 0; font-size: 0.86rem; color: var(--primary); }
+    .error-msg { color: var(--danger); }
+
+    /* Quick View Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 1080px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.05rem; }
+    .modal-body {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      overflow-y: auto;
+      gap: 16px;
+      padding: 18px 20px;
+    }
+    @media (max-width: 860px) {
+      .modal-body { grid-template-columns: 1fr; }
+    }
+    .preview-pane {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+    .preview-pane pre {
+      margin: 0;
+      font-family: "Consolas", "SFMono-Regular", Menlo, Monaco, monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      white-space: pre;
+    }
+    mark { background: var(--highlight); color: #0f172a; padding: 0 2px; border-radius: 2px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      align-content: start;
+    }
+    .meta-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .meta-item .k { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; }
+    .meta-item .v { font-size: 0.88rem; font-weight: 500; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Dashboard</h1>
+    </div>
+    <button class="btn" onclick="exportCsv()">Export CSV</button>
+  </header>
+
+  <div class="container">
+    <div id="dropZone" class="upload-box" onclick="document.getElementById('fileInput').click()">
+      <input id="fileInput" type="file" accept=".pdf" multiple hidden />
+      <strong>Drop PDF invoices here or click to upload</strong>
+      <p>Supports multiple PDF formats simultaneously. Automatically extracts metadata, categorizes vendors, and preserves exact line spacing for Quick View.</p>
+      <div id="uploadStatus" class="status-msg"></div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="label">Total Invoices</div><div class="value" id="kpiCount">0</div></div>
+      <div class="kpi"><div class="label">Categories Active</div><div class="value" id="kpiCats">0</div></div>
+      <div class="kpi"><div class="label">Latest Upload</div><div class="value" id="kpiLatest" style="font-size:1rem">—</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="searchInput" type="text" placeholder="Search across all fields or full invoice text (e.g., BC-30418, Net 30, Solar panel, Tax ID)..." oninput="debouncedLoad()" />
+      <select id="categoryFilter" onchange="loadInvoices()">
+        <option value="All">All Categories</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Actions</th>
+            <th>File Name</th>
+            <th>Invoice No</th>
+            <th>Category</th>
+            <th>Bill From</th>
+            <th>Bill To</th>
+            <th>Tax ID</th>
+            <th>Date</th>
+            <th>Due Date</th>
+            <th>Account</th>
+            <th>Subtotal</th>
+            <th>Tax / GST</th>
+            <th>Total</th>
+            <th>Total Due</th>
+            <th>Payment Terms</th>
+          </tr>
+        </thead>
+        <tbody id="invoiceBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Quick View Modal -->
+  <div id="quickModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Invoice Quick View</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="modalHighlight" type="text" placeholder="Find in preview..." style="padding:5px 9px; border:1px solid var(--border); border-radius:6px; font-size:0.84rem;" oninput="renderPreviewText()" />
+          <button class="btn btn-sm" onclick="copyPreview()">Copy Text</button>
+          <a id="downloadTxtBtn" class="btn btn-sm btn-primary" href="#">Download .txt</a>
+          <button class="btn btn-sm" onclick="closeModal()">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="preview-pane"><pre id="modalPre"></pre></div>
+        <div class="meta-grid" id="modalMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPreviewRaw = "";
+    let searchTimer = null;
+
+    function esc(str) {
+      return (str || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function loadCategories() {
+      const res = await fetch("/api/categories");
+      const data = await res.json();
+      const sel = document.getElementById("categoryFilter");
+      sel.innerHTML = data.categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    }
+
+    function debouncedLoad() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadInvoices, 200);
+    }
+
+    async function loadInvoices() {
+      const q = document.getElementById("searchInput").value.trim();
+      const cat = document.getElementById("categoryFilter").value;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (cat && cat !== "All") params.set("category", cat);
+
+      const res = await fetch(`/api/invoices?${params.toString()}`);
+      const data = await res.json();
+      const rows = data.invoices || [];
+
+      document.getElementById("kpiCount").textContent = rows.length;
+      document.getElementById("kpiCats").textContent = new Set(rows.map(r => r.category)).size;
+      document.getElementById("kpiLatest").textContent = rows.length ? rows[0].file_name : "—";
+
+      const tbody = document.getElementById("invoiceBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="15" style="text-align:center;color:var(--muted);padding:24px;">No matching invoices found. Upload PDFs above to get started.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="openQuickView(${r.id})">Quick View</button>
+            <button class="btn btn-sm btn-danger" onclick="removeInvoice(${r.id})">Delete</button>
+          </td>
+          <td title="${esc(r.file_name)}">${esc(r.file_name)}</td>
+          <td>${esc(r.invoice_no)}</td>
+          <td><span class="badge">${esc(r.category)}</span></td>
+          <td title="${esc(r.bill_from)}">${esc(r.bill_from)}</td>
+          <td title="${esc(r.bill_to)}">${esc(r.bill_to)}</td>
+          <td>${esc(r.tax_id)}</td>
+          <td>${esc(r.invoice_date)}</td>
+          <td>${esc(r.due_date)}</td>
+          <td>${esc(r.account)}</td>
+          <td>${esc(r.subtotal)}</td>
+          <td>${esc(r.tax)}</td>
+          <td>${esc(r.total)}</td>
+          <td><strong>${esc(r.total_due)}</strong></td>
+          <td title="${esc(r.payment_terms)}">${esc(r.payment_terms)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function uploadFiles(fileList) {
+      if (!fileList.length) return;
+      const status = document.getElementById("uploadStatus");
+      status.className = "status-msg";
+      status.textContent = `Processing ${fileList.length} file(s)...`;
+
+      const form = new FormData();
+      for (const f of fileList) form.append("files", f);
+
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const data = await res.json();
+      const okCount = (data.uploaded || []).length;
+      const errList = data.errors || [];
+
+      if (errList.length) {
+        status.className = "status-msg error-msg";
+        status.textContent = `Uploaded ${okCount}. Errors: ${errList.map(e => `${e.file_name} (${e.error})`).join("; ")}`;
+      } else {
+        status.textContent = `Successfully extracted and indexed ${okCount} invoice(s).`;
+      }
+      await loadInvoices();
+    }
+
+    async function openQuickView(id) {
+      const res = await fetch(`/api/invoices/${id}`);
+      const r = await res.json();
+      currentPreviewRaw = r.preview_text || "";
+      document.getElementById("modalTitle").textContent = `Quick View — ${r.file_name}`;
+      document.getElementById("downloadTxtBtn").href = `/api/invoices/${id}/text`;
+      document.getElementById("modalHighlight").value = document.getElementById("searchInput").value.trim();
+
+      const fields = [
+        ["File Name", r.file_name], ["Invoice No", r.invoice_no], ["Category", r.category],
+        ["Bill From", r.bill_from], ["Bill To", r.bill_to], ["Tax ID", r.tax_id],
+        ["Date", r.invoice_date], ["Due Date", r.due_date], ["Account", r.account],
+        ["Subtotal", r.subtotal], ["Tax / GST", r.tax], ["Total", r.total],
+        ["Total Due", r.total_due], ["Payment Terms", r.payment_terms],
+      ];
+      document.getElementById("modalMeta").innerHTML = fields.map(([k, v]) => `
+        <div class="meta-item"><div class="k">${esc(k)}</div><div class="v">${esc(v || "—")}</div></div>
+      `).join("");
+
+      renderPreviewText();
+      document.getElementById("quickModal").classList.add("open");
+    }
+
+    function renderPreviewText() {
+      const kw = document.getElementById("modalHighlight").value.trim();
+      let html = esc(currentPreviewRaw);
+      if (kw) {
+        const safeKw = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        html = html.replace(new RegExp(`(${safeKw})`, "gi"), "<mark>$1</mark>");
+      }
+      document.getElementById("modalPre").innerHTML = html;
+    }
+
+    function copyPreview() {
+      navigator.clipboard.writeText(currentPreviewRaw);
+    }
+
+    function closeModal() {
+      document.getElementById("quickModal").classList.remove("open");
+    }
+
+    async function removeInvoice(id) {
+      await fetch(`/api/invoices/${id}`, { method: "DELETE" });
+      await loadInvoices();
+    }
+
+    function exportCsv() {
+      const q = document.getElementById("searchInput").value.trim();
+      const cat = document.getElementById("categoryFilter").value;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (cat && cat !== "All") params.set("category", cat);
+      window.location.href = `/api/export/csv?${params.toString()}`;
+    }
+
+    // Drag-and-drop wiring
+    const dz = document.getElementById("dropZone");
+    const fi = document.getElementById("fileInput");
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      uploadFiles(e.dataTransfer.files);
+    });
+    fi.addEventListener("change", () => uploadFiles(fi.files));
+
+    loadCategories().then(loadInvoices);
+  </script>
+</body>
+</html>
